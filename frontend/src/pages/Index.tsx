@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Book, Search, User, TrendingUp, Plus, Library } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Book, Search, User, Plus, Library } from 'lucide-react';
 import BookCard from '../components/BookCard';
 import ProgressCard from '../components/ProgressCard';
 import BottomNav from '../components/BottomNav';
@@ -8,16 +8,48 @@ import BrowseLibrary from '../components/BrowseLibrary';
 import { books, currentlyReading, readingStats } from '../data/dummyData';
 
 const Index = () => {
-  const [activeTab, setActiveTab] = useState('home');
-  const [libraryView, setLibraryView] = useState('my-books'); // 'my-books' or 'browse'
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') || 'home';
+  const libraryView = searchParams.get('view') || 'my-books';
+
+  const setActiveTab = (tab: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (tab === 'home') {
+      next.delete('tab');
+      next.delete('view');
+      next.delete('search');
+      next.delete('genre');
+    } else {
+      next.set('tab', tab);
+      if (tab !== 'library') {
+        next.delete('view');
+        next.delete('search');
+        next.delete('genre');
+      }
+    }
+    setSearchParams(next);
+  };
+
+  const setLibraryView = (view: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', 'library');
+    if (view === 'my-books') {
+      next.delete('view');
+      next.delete('search');
+      next.delete('genre');
+    } else {
+      next.set('view', view);
+    }
+    setSearchParams(next);
+  };
 
   const renderContent = () => {
     switch (activeTab) {
       case 'library':
         return (
-          <div className="space-y-4">
+          <div className="flex-1 min-h-0 flex flex-col gap-4">
             {/* Library Navigation */}
-            <div className="flex space-x-1 bg-gray-100 rounded-lg p-1">
+            <div className="flex-shrink-0 flex space-x-1 bg-gray-100 rounded-lg p-1">
               <button
                 onClick={() => setLibraryView('my-books')}
                 className={`flex-1 flex items-center justify-center space-x-2 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
@@ -44,8 +76,8 @@ const Index = () => {
 
             {/* Content based on selected view */}
             {libraryView === 'my-books' ? (
-              <div className="space-y-4">
-                <div className="flex justify-between items-center">
+              <div className="flex-1 min-h-0 flex flex-col gap-4">
+                <div className="flex-shrink-0 flex justify-between items-center">
                   <h2 className="text-xl font-bold text-gray-800">My Library</h2>
                   <button 
                     onClick={() => setLibraryView('browse')}
@@ -54,10 +86,12 @@ const Index = () => {
                     <Plus size={20} />
                   </button>
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  {books.slice(0, 6).map((book) => (
-                    <BookCard key={book.id} book={book} variant="library" />
-                  ))}
+                <div className="flex-1 min-h-0 overflow-y-auto pb-24 -mx-1 px-1 scrollbar-hover">
+                  <div className="grid grid-cols-2 gap-4">
+                    {books.slice(0, 6).map((book) => (
+                      <BookCard key={book.id} book={book} variant="library" />
+                    ))}
+                  </div>
                 </div>
               </div>
             ) : (
@@ -156,10 +190,16 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 max-w-md mx-auto">
+    <div className="h-dvh bg-gray-50 max-w-md mx-auto flex flex-col overflow-hidden">
       <HeaderNav activeTab={activeTab} />
       
-      <main className="px-4 py-6 pb-20">
+      <main
+        className={`flex-1 min-h-0 flex flex-col px-4 ${
+          activeTab === 'library'
+            ? 'pt-6 overflow-hidden'
+            : 'py-6 pb-24 overflow-y-auto scrollbar-hover'
+        }`}
+      >
         {renderContent()}
       </main>
 

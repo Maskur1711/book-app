@@ -58,4 +58,19 @@ api.interceptors.response.use(
   }
 );
 
+export interface GetRequestOptions {
+  params?: Record<string, string>;
+  signal?: AbortSignal;
+}
+
+/**
+ * Typed GET helper returning a native Promise and supporting AbortSignal
+ * across both axios v1 bundled types and legacy @types/axios definitions.
+ */
+export async function apiGet<T>(url: string, options?: GetRequestOptions): Promise<T> {
+  const config = options as Parameters<typeof api.get>[1];
+  const response = await api.get<T>(url, config);
+  return response.data;
+}
+
 export default api; 

@@ -59,8 +59,24 @@ def get_books():
         response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
         response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS')
         return response
-    
-    return jsonify(books)
+
+    search_query = (request.args.get('search') or '').strip().lower()
+    genre_filter = (request.args.get('genre') or '').strip().lower()
+
+    filtered_books = books
+    if search_query:
+        filtered_books = [
+            book for book in filtered_books
+            if search_query in (book.get('title') or '').lower()
+            or search_query in (book.get('author') or '').lower()
+        ]
+    if genre_filter and genre_filter != 'all':
+        filtered_books = [
+            book for book in filtered_books
+            if (book.get('genre') or '').lower() == genre_filter
+        ]
+
+    return jsonify(filtered_books)
 
 @app.route('/api/books', methods=['POST'])
 def add_book():
@@ -79,16 +95,22 @@ def add_book():
     save_books(books)  # Save to JSON file
     return jsonify(book), 201
 
-@app.route('/api/books/<int:book_id>', methods=['PUT', 'OPTIONS'])
-def update_book(book_id):
+@app.route('/api/books/<int:book_id>', methods=['GET', 'OPTIONS'])
+def get_book(book_id):
     if request.method == 'OPTIONS':
-        # Handle preflight request
         response = jsonify({})
         response.headers.add('Access-Control-Allow-Origin', '*')
         response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
         response.headers.add('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS')
         return response
-    
+
+    for book in books:
+        if book['id'] == book_id:
+            return jsonify(book)
+    return jsonify({'error': 'Book not found'}), 404
+
+@app.route('/api/books/<int:book_id>', methods=['PUT'])
+def update_book(book_id):
     data = request.json
     for book in books:
         if book['id'] == book_id:
