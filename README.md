@@ -31,3 +31,7 @@ npm run dev
 ```
 Aplikasi frontend berjalan di `http://localhost:8080` (sesuai konfigurasi `vite.config.ts`).
 -----
+
+
+Note :
+Tidak bisa push ke main repo asli karena repo nya hanya read only jadi saya membuat repo sendiri
